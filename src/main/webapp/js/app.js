@@ -97,6 +97,7 @@ form.addEventListener('submit', async event => {
     button.disabled = false;
     button.textContent = 'Soumettre';
     document.getElementById('resultat').scrollIntoView();
+    activate('resultat');
   }
 });
 
@@ -108,3 +109,15 @@ document.querySelectorAll('[data-demo]').forEach(b => b.addEventListener('click'
   const values = { nom: 'Fouleni', prenom: 'Flen', sexe: 'M', age, salaire, montant };
   Object.entries(values).forEach(([name, value]) => form.elements[name].value = value);
 }));
+
+// Menu : surligne la rubrique où l'on se trouve
+function activate(id) {
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + id));
+}
+document.querySelectorAll('nav a[href^="#"]').forEach(a =>
+    a.addEventListener('click', () => activate(a.getAttribute('href').slice(1))));
+document.querySelectorAll('main section').forEach(section => {
+  section.addEventListener('click', () => activate(section.id));
+  section.addEventListener('focusin', () => activate(section.id));
+});
+activate(location.hash.slice(1) || 'demande');
