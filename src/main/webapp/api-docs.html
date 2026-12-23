@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LoanGuard – API</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.17.14/swagger-ui.css">
+</head>
+<body>
+  <header><h1>API LoanGuard</h1><nav><a href="index.html">Retour</a><a href="api/openapi.json">openapi.json</a></nav></header>
+  <main>
+    <section class="card wide">
+      <table>
+        <tr><th>Méthode</th><th>Chemin</th><th>Description</th></tr>
+        <tr><td>POST</td><td>/api/loan/request</td><td>Soumettre et évaluer une demande</td></tr>
+        <tr><td>GET</td><td>/api/loan/history</td><td>Liste des demandes</td></tr>
+        <tr><td>GET</td><td>/api/loan/history/{id}</td><td>Détail d'une demande</td></tr>
+        <tr><td>GET</td><td>/api/loan/stats</td><td>Statistiques</td></tr>
+      </table>
+    </section>
+    <section class="card wide"><div id="swagger"></div></section>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.17.14/swagger-ui-bundle.js"></script>
+  <script>
+    // Le serveur déclaré permet au bouton "Try it out" d'utiliser /LoanGuard/api
+    fetch('api/openapi.json').then(r => r.json()).then(spec => {
+      spec.servers = [{ url: new URL('api', location.href).pathname }];
+      SwaggerUIBundle({ spec, dom_id: '#swagger' });
+    });
+  </script>
+</body>
+</html>
