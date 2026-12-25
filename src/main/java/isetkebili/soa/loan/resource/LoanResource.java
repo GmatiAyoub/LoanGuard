@@ -12,8 +12,11 @@ import java.util.Collections;
 import javax.ws.rs.Consumes;
 import javax.ws.rs.GET;
 import javax.ws.rs.POST;
+import javax.ws.rs.PUT;
+import javax.ws.rs.DELETE;
 import javax.ws.rs.Path;
 import javax.ws.rs.PathParam;
+import javax.ws.rs.QueryParam;
 import javax.ws.rs.Produces;
 import javax.ws.rs.core.MediaType;
 import javax.ws.rs.core.Response;
@@ -44,7 +47,13 @@ public class LoanResource {
         r.age = req.getAge();
         r.salaire = req.getSalaire();
         r.montant = req.getMontant();
+        r.typePret = req.getTypePret();
+        r.dureeMois = req.getDureeMois();
         r.accepted = decision.isAccepted();
+        r.mensualite = r.accepted
+                ? r.montant / r.dureeMois
+                : 0;
+        r.statut = r.accepted ? "ACCEPTEE" : "REFUSEE";
         r.reason = decision.getReason();
         r.limit = decision.getLimit();
         r.exchangeRate = rate.value;
@@ -60,10 +69,40 @@ public class LoanResource {
     }
 
     @GET
+    @Path("/history/filter")
+    public Response filter(@QueryParam("status") String status,
+                          @QueryParam("type") String type) throws SQLException {
+        return Response.ok(dao.findFiltered(status, type)).build();
+    }
+
+    @GET
     @Path("/history/{id}")
     public Response detail(@PathParam("id") long id) throws SQLException {
         LoanRecord r = dao.findById(id);
         return r == null ? error(404, "Demande introuvable.") : Response.ok(r).build();
+    }
+
+    @PUT
+    @Path("/history/{id}/status")
+    @Consumes(MediaType.APPLICATION_JSON)
+    public Response updateStatus(@PathParam("id") long id,
+                                 LoanRecord body) throws SQLException {
+        if (body == null || body.statut == null) {
+            return error(400, "Champ statut obligatoire.");
+        }
+        String statut = body.statut.trim().toUpperCase();
+        if (!statut.matches("EN_COURS|ACCEPTEE|REFUSEE|ANNULEE")) {
+            return error(400, "Statut invalide.");
+        }
+        LoanRecord updated = dao.updateStatus(id, statut);
+        return updated == null ? error(404, "Demande introuvable.") : Response.ok(updated).build();
+    }
+
+    @DELETE
+    @Path("/history/{id}")
+    public Response delete(@PathParam("id") long id) throws SQLException {
+        boolean deleted = dao.delete(id);
+        return deleted ? Response.noContent().build() : error(404, "Demande introuvable.");
     }
 
     @GET
@@ -80,6 +119,13 @@ public class LoanResource {
         if (r.getAge() == null || r.getAge() <= 0) return "Âge invalide.";
         if (r.getSalaire() == null || r.getSalaire() < 0) return "Salaire invalide.";
         if (r.getMontant() == null || r.getMontant() <= 0) return "Montant invalide.";
+        if (isBlank(r.getTypePret())) return "Type de prêt obligatoire.";
+        if (!r.getTypePret().matches("PERSONNEL|IMMOBILIER|AUTOMOBILE")) {
+            return "Type de prêt invalide.";
+        }
+        if (r.getDureeMois() == null || r.getDureeMois() < 6 || r.getDureeMois() > 360) {
+            return "Durée invalide (entre 6 et 360 mois).";
+        }
         return null;
     }
 

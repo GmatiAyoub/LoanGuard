@@ -33,9 +33,29 @@ public class LoanDAO {
                     + "id INTEGER PRIMARY KEY AUTOINCREMENT,"
                     + "nom TEXT NOT NULL, prenom TEXT NOT NULL, sexe TEXT NOT NULL,"
                     + "age INTEGER NOT NULL, salaire REAL NOT NULL, montant REAL NOT NULL,"
+                    + "type_pret TEXT NOT NULL DEFAULT 'PERSONNEL', duree_mois INTEGER NOT NULL DEFAULT 12,"
+                    + "mensualite REAL NOT NULL DEFAULT 0, statut TEXT NOT NULL DEFAULT 'EN_COURS',"
                     + "accepted INTEGER NOT NULL, reason TEXT NOT NULL, loan_limit REAL NOT NULL,"
                     + "exchange_rate REAL NOT NULL, rate_fallback INTEGER NOT NULL,"
                     + "created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')))");
+            addColumnIfMissing(c, "type_pret", "TEXT NOT NULL DEFAULT 'PERSONNEL'");
+            addColumnIfMissing(c, "duree_mois", "INTEGER NOT NULL DEFAULT 12");
+            addColumnIfMissing(c, "mensualite", "REAL NOT NULL DEFAULT 0");
+            addColumnIfMissing(c, "statut", "TEXT NOT NULL DEFAULT 'EN_COURS'");
+            s.execute("UPDATE loan_requests SET statut = CASE WHEN accepted = 1 THEN 'ACCEPTEE' ELSE 'REFUSEE' END "
+                    + "WHERE statut IS NULL OR statut = ''");
+        }
+    }
+
+    private static void addColumnIfMissing(Connection c, String name, String definition) throws SQLException {
+        try (Statement s = c.createStatement();
+             ResultSet rs = s.executeQuery("PRAGMA table_info(loan_requests)")) {
+            while (rs.next()) {
+                if (name.equalsIgnoreCase(rs.getString("name"))) return;
+            }
+        }
+        try (Statement s = c.createStatement()) {
+            s.execute("ALTER TABLE loan_requests ADD COLUMN " + name + " " + definition);
         }
     }
 
@@ -45,8 +65,9 @@ public class LoanDAO {
 
     /** Insère la demande et retourne la ligne enregistrée (avec id et date). */
     public LoanRecord save(LoanRecord r) throws SQLException {
-        String sql = "INSERT INTO loan_requests (nom, prenom, sexe, age, salaire, montant, accepted,"
-                + " reason, loan_limit, exchange_rate, rate_fallback) VALUES (?,?,?,?,?,?,?,?,?,?,?)";
+        String sql = "INSERT INTO loan_requests (nom, prenom, sexe, age, salaire, montant,"
+                + " type_pret, duree_mois, mensualite, statut, accepted,"
+                + " reason, loan_limit, exchange_rate, rate_fallback) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
         try (Connection c = connect();
              PreparedStatement p = c.prepareStatement(sql)) { // requête préparée : pas d'injection SQL
             p.setString(1, r.nom);
@@ -55,11 +76,15 @@ public class LoanDAO {
             p.setInt(4, r.age);
             p.setDouble(5, r.salaire);
             p.setDouble(6, r.montant);
-            p.setBoolean(7, r.accepted);
-            p.setString(8, r.reason);
-            p.setDouble(9, r.limit);
-            p.setDouble(10, r.exchangeRate);
-            p.setBoolean(11, r.rateFallback);
+            p.setString(7, r.typePret);
+            p.setInt(8, r.dureeMois);
+            p.setDouble(9, r.mensualite);
+            p.setString(10, r.statut);
+            p.setBoolean(11, r.accepted);
+            p.setString(12, r.reason);
+            p.setDouble(13, r.limit);
+            p.setDouble(14, r.exchangeRate);
+            p.setBoolean(15, r.rateFallback);
             p.executeUpdate();
             try (Statement s = c.createStatement();
                  ResultSet rs = s.executeQuery("SELECT * FROM loan_requests WHERE id = last_insert_rowid()")) {
@@ -76,6 +101,48 @@ public class LoanDAO {
             List<LoanRecord> list = new ArrayList<>();
             while (rs.next()) list.add(map(rs));
             return list;
+        }
+    }
+
+    public List<LoanRecord> findFiltered(String status, String type) throws SQLException {
+        StringBuilder sql = new StringBuilder("SELECT * FROM loan_requests WHERE 1=1");
+        List<String> params = new ArrayList<>();
+        if (status != null && !status.trim().isEmpty()) {
+            sql.append(" AND statut = ?");
+            params.add(status.trim().toUpperCase());
+        }
+        if (type != null && !type.trim().isEmpty()) {
+            sql.append(" AND type_pret = ?");
+            params.add(type.trim().toUpperCase());
+        }
+        sql.append(" ORDER BY id DESC");
+        try (Connection c = connect();
+             PreparedStatement p = c.prepareStatement(sql.toString())) {
+            for (int i = 0; i < params.size(); i++) p.setString(i + 1, params.get(i));
+            try (ResultSet rs = p.executeQuery()) {
+                List<LoanRecord> list = new ArrayList<>();
+                while (rs.next()) list.add(map(rs));
+                return list;
+            }
+        }
+    }
+
+    public LoanRecord updateStatus(long id, String status) throws SQLException {
+        try (Connection c = connect();
+             PreparedStatement p = c.prepareStatement(
+                     "UPDATE loan_requests SET statut = ? WHERE id = ?")) {
+            p.setString(1, status);
+            p.setLong(2, id);
+            if (p.executeUpdate() == 0) return null;
+            return findById(id);
+        }
+    }
+
+    public boolean delete(long id) throws SQLException {
+        try (Connection c = connect();
+             PreparedStatement p = c.prepareStatement("DELETE FROM loan_requests WHERE id = ?")) {
+            p.setLong(1, id);
+            return p.executeUpdate() > 0;
         }
     }
 
@@ -115,6 +182,10 @@ public class LoanDAO {
         r.age = rs.getInt("age");
         r.salaire = rs.getDouble("salaire");
         r.montant = rs.getDouble("montant");
+        r.typePret = rs.getString("type_pret");
+        r.dureeMois = rs.getInt("duree_mois");
+        r.mensualite = rs.getDouble("mensualite");
+        r.statut = rs.getString("statut");
         r.accepted = rs.getBoolean("accepted");
         r.reason = rs.getString("reason");
         r.limit = rs.getDouble("loan_limit");

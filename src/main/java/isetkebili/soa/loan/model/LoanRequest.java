@@ -8,6 +8,8 @@ public class LoanRequest {
     private Integer age;
     private Double salaire;  // salaire mensuel en DT
     private Double montant;  // montant demandé en DT
+    private String typePret;
+    private Integer dureeMois;
 
     public String getNom() { return nom; }
     public void setNom(String nom) { this.nom = nom; }
@@ -21,4 +23,8 @@ public class LoanRequest {
     public void setSalaire(Double salaire) { this.salaire = salaire; }
     public Double getMontant() { return montant; }
     public void setMontant(Double montant) { this.montant = montant; }
+    public String getTypePret() { return typePret; }
+    public void setTypePret(String typePret) { this.typePret = typePret; }
+    public Integer getDureeMois() { return dureeMois; }
+    public void setDureeMois(Integer dureeMois) { this.dureeMois = dureeMois; }
 }

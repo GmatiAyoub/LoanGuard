@@ -14,7 +14,7 @@ La base est créée dans `<dossier utilisateur>/loanguard/loan.db`.
 ## Tests Postman / soapUI
 POST `http://localhost:8080/LoanGuard/api/loan/request`, en-tête `Content-Type: application/json` :
 
-    {"nom":"Fouleni","prenom":"Flen","sexe":"M","age":30,"salaire":1500,"montant":100000}
+    {"nom":"Fouleni","prenom":"Flen","sexe":"M","age":30,"salaire":1500,"montant":100000,"typePret":"PERSONNEL","dureeMois":36}
 
 | Cas | Modification | Résultat attendu |
 |---|---|---|
@@ -25,6 +25,12 @@ POST `http://localhost:8080/LoanGuard/api/loan/request`, en-tête `Content-Type:
 | Champ manquant | sans "nom" | 400 |
 
 Puis GET `/api/loan/history`, `/api/loan/history/1`, `/api/loan/stats`, `/api/openapi.json`.
+
+## Extensions REST
+- `POST /api/loan/request` accepte aussi `typePret` (`PERSONNEL`, `IMMOBILIER`, `AUTOMOBILE`) et `dureeMois` (6 à 360).
+- `GET /api/loan/history/filter?status=ACCEPTEE&type=IMMOBILIER` filtre les demandes.
+- `PUT /api/loan/history/{id}/status` change le statut parmi `EN_COURS`, `ACCEPTEE`, `REFUSEE` ou `ANNULEE`.
+- `DELETE /api/loan/history/{id}` supprime une demande.
 
 ## Exposé oral (2 minutes)
 1. Le formulaire envoie un POST JSON avec `fetch`.

@@ -9,6 +9,10 @@ public class LoanRecord {
     public int age;
     public double salaire;
     public double montant;
+    public String typePret;
+    public int dureeMois;
+    public double mensualite;
+    public String statut;
     public boolean accepted;
     public String reason;
     public double limit;

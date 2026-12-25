@@ -43,6 +43,14 @@
       </fieldset>
       <label>Salaire mensuel (DT) <input name="salaire" type="number" min="0" step="0.001" required></label>
       <label>Montant demandé (DT) <input name="montant" type="number" min="1" step="0.001" required></label>
+      <label>Type de prêt
+        <select name="typePret" required>
+          <option value="PERSONNEL">Personnel</option>
+          <option value="IMMOBILIER">Immobilier</option>
+          <option value="AUTOMOBILE">Automobile</option>
+        </select>
+      </label>
+      <label>Durée (mois) <input name="dureeMois" type="number" min="6" max="360" step="1" value="12" required></label>
       <button type="submit" id="submitBtn">Soumettre</button>
     </form>
   </section>
@@ -58,8 +66,8 @@
     <div class="bar"><span id="barAccepted"></span><span id="barRejected"></span></div>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>Nom</th><th>Montant</th><th>Décision</th><th>Date</th></tr></thead>
-        <tbody id="historyBody"><tr><td colspan="4">Chargement...</td></tr></tbody>
+        <thead><tr><th>Nom</th><th>Type</th><th>Durée</th><th>Montant</th><th>Statut</th><th>Date</th></tr></thead>
+        <tbody id="historyBody"><tr><td colspan="6">Chargement...</td></tr></tbody>
       </table>
     </div>
   </section>

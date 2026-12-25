@@ -19,6 +19,7 @@ function showDecision(r) {
   result.replaceChildren(
       element('strong', `${civilite} ${r.prenom} ${r.nom} – Demande ${r.accepted ? 'ACCEPTÉE' : 'REFUSÉE'}.`),
       element('p', 'Raison : ' + r.reason),
+      element('p', r.accepted ? `Mensualité indicative : ${dt(r.mensualite)}` : 'Aucune mensualité calculée pour une demande refusée.'),
       element('p', r.rateFallback
           ? 'Taux de change indisponible pour le moment.'
           : `Salaire équivalent : ${(r.salaire * r.exchangeRate).toFixed(2)} EUR (1 DT = ${r.exchangeRate} EUR).`)
@@ -54,13 +55,15 @@ async function loadHistory() {
       const tr = document.createElement('tr');
       tr.append(
           element('td', `${r.prenom} ${r.nom}`),
+          element('td', r.typePret),
+          element('td', r.dureeMois + ' mois'),
           element('td', dt(r.montant)),
-          element('td', r.accepted ? 'Acceptée' : 'Refusée', r.accepted ? 'accepted' : 'rejected'),
+          element('td', r.statut, r.accepted ? 'accepted' : 'rejected'),
           element('td', new Date(r.createdAt).toLocaleString('fr-FR'))
       );
       return tr;
     }));
-    if (!rows.length) tbody.innerHTML = '<tr><td colspan="4">Aucune demande.</td></tr>';
+    if (!rows.length) tbody.innerHTML = '<tr><td colspan="6">Aucune demande.</td></tr>';
     const tiles = [['Demandes', stats.total], ['Acceptées', stats.accepted],
       ['Refusées', stats.rejected], ["Taux d'acceptation", stats.acceptanceRate + ' %']];
     document.getElementById('stats').replaceChildren(...tiles.map(([label, value]) => {
@@ -71,14 +74,14 @@ async function loadHistory() {
     document.getElementById('barAccepted').style.width = stats.acceptanceRate + '%';
     document.getElementById('barRejected').style.width = (stats.total ? 100 - stats.acceptanceRate : 0) + '%';
   } catch (e) {
-    tbody.innerHTML = '<tr><td colspan="4">Historique indisponible.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="6">Historique indisponible.</td></tr>';
   }
 }
 
 form.addEventListener('submit', async event => {
   event.preventDefault();
   const data = Object.fromEntries(new FormData(form));
-  ['age', 'salaire', 'montant'].forEach(k => data[k] = Number(data[k]));
+  ['age', 'salaire', 'montant', 'dureeMois'].forEach(k => data[k] = Number(data[k]));
 
   button.disabled = true;
   button.textContent = 'Chargement...';
